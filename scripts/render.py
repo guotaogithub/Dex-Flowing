@@ -1,110 +1,164 @@
 #!/usr/bin/env python3
 """
-Render dev-flow.json state to:
-  1. dev-flow.md - Structured Markdown (source of truth, git-friendly)
-  2. dev-flow.html - Interactive markmap mindmap viewer with zoom/pan/theme
+Render dev-flow.md (+ dev-flow.json) to dev-flow.html.
+
+PRIMARY source: dev-flow.md (structured markdown with status icons)
+AUXILIARY source: dev-flow.json (plan, timestamps, descriptions)
 """
-import json, sys, os
+import json, sys, os, re as _re
 from datetime import datetime
 
 STATUS_ICONS = {
-    "pending": "⬜",
-    "in_progress": "🟡",
-    "done": "✅",
-    "blocked": "🚫",
-    "question": "⚠️"
+    "pending": "⬜", "in_progress": "🟡", "done": "✅",
+    "blocked": "🚫", "question": "⚠️"
 }
 
-def _node_to_md(components, depth=2):
-    lines = []
-    for c in components:
-        icon = STATUS_ICONS.get(c.get("status", "pending"), "⬜")
-        name = c.get("name", c.get("id", "?"))
-        desc = c.get("description", "")
-        prefix = "#" * min(depth, 6)
-        line = f"{prefix} {icon} {name}"
-        if desc:
-            line += f"\n\n{desc}\n"
-        lines.append(line)
-        if "children" in c:
-            lines.extend(_node_to_md(c["children"], depth + 1))
-    return lines
+def parse_md(md_path):
+    """Parse dev-flow.md to state dict."""
+    status_map = {"⬜":"pending","🟡":"in_progress","✅":"done","🚫":"blocked","⚠️":"question"}
+    with open(md_path, "r", encoding="utf-8") as f:
+        lines = f.readlines()
+    project_name = ""
+    phase = "understanding"
+    components = []
+    stack = []
+    for line in lines:
+        line = line.rstrip()
+        if not line: continue
+        if line.startswith("# ") and not line.startswith("## "):
+            m = _re.match(r'^# 📦 (.+)', line)
+            if m: project_name = m.group(1)
+            continue
+        if line.startswith("*状态:"):
+            m = _re.search(r'([a-z_]+)', line)
+            if m: phase = m.group(1)
+            continue
+        heading = _re.match(r'^(#{2,6})\s+(.*)', line)
+        if not heading: continue
+        depth = len(heading.group(1))
+        content = heading.group(2)
+        icon_m = _re.match(r'^([⬜🟡✅🚫⚠️])\s+(.+)', content)
+        if not icon_m: continue
+        icon, name = icon_m.group(1), icon_m.group(2)
+        cid = _re.sub(r'[^a-zA-Z0-9\u4e00-\u9fff_-]', '-', name.lower()).strip('-')
+        comp = {"id": cid, "name": name, "status": status_map.get(icon,"pending"), "children": []}
+        while stack and stack[-1][0] >= depth:
+            stack.pop()
+        if depth == 2:
+            components.append(comp); stack = [(depth, comp)]
+        elif stack:
+            stack[-1][1]["children"].append(comp); stack.append((depth, comp))
+    return {"project_name": project_name or "Project", "phase": phase,
+             "components": components, "plan": [], "current_component": None,
+             "updated_at": datetime.now().isoformat()}
 
-def state_to_markdown(state):
-    lines = []
-    project = state.get("project_name", "Project")
-    lines.append(f"# 📦 {project}")
+def state_to_md(state):
+    """Convert state back to markdown."""
+    def render_nodes(comps, depth=2):
+        lines = []
+        for c in comps:
+            icon = STATUS_ICONS.get(c.get("status","pending"),"⬜")
+            prefix = "#" * min(depth, 6)
+            lines.append(f"{prefix} {icon} {c['name']}")
+            desc = c.get("description","")
+            if desc: lines.append(f"\n{desc}\n")
+            lines.extend(render_nodes(c.get("children",[]), depth+1))
+        return lines
+    lines = [f"# 📦 {state.get('project_name','Project')}", ""]
+    phase = state.get("phase","understanding")
+    emoji = {"understanding":"🔍","designing":"🏗️","planning":"📋","executing":"🚀","verifying":"✅","complete":"🎉"}
+    lines.append(f"*状态: {emoji.get(phase,'❓')} {phase}*")
     lines.append("")
-    phase = state.get("phase", "brainstorm")
-    phase_emoji = {"understanding": "🔍", "designing": "🏗️", "planning": "📋", "executing": "🚀", "verifying": "✅", "complete": "🎉"}
-    lines.append(f"*状态: {phase_emoji.get(phase, '❓')} {phase}*")
-    lines.append("")
-    lines.extend(_node_to_md(state.get("components", [])))
+    lines.extend(render_nodes(state.get("components",[])))
     return "\n".join(lines)
 
-def state_to_summary(state):
-    def count_nodes(comps):
-        total = 0
-        by_status = {}
+def state_summary(state):
+    def count(comps):
+        total, bs = 0, {}
         for c in comps:
             total += 1
-            s = c.get("status", "pending")
-            by_status[s] = by_status.get(s, 0) + 1
-            if "children" in c:
-                ct, cb = count_nodes(c["children"])
-                total += ct
-                for k, v in cb.items():
-                    by_status[k] = by_status.get(k, 0) + v
-        return total, by_status
-    total, by_status = count_nodes(state.get("components", []))
-    done = by_status.get("done", 0)
-    pct = round(done / total * 100) if total > 0 else 0
-    lines = [
-        f"项目: {state.get('project_name', 'N/A')}",
-        f"阶段: {state.get('phase', 'N/A')}",
-        f"进度: {done}/{total} 完成 ({pct}%)",
-    ]
+            s = c.get("status","pending"); bs[s] = bs.get(s,0) + 1
+            if c.get("children"):
+                ct, cb = count(c["children"]); total += ct
+                for k,v in cb.items(): bs[k] = bs.get(k,0) + v
+        return total, bs
+    total, bs = count(state.get("components",[]))
+    done = bs.get("done",0)
+    pct = round(done/total*100) if total > 0 else 0
+    lines = [f"项目: {state.get('project_name','N/A')}",
+             f"阶段: {state.get('phase','N/A')}",
+             f"进度: {done}/{total} 完成 ({pct}%)"]
     for s, icon in STATUS_ICONS.items():
-        if s in by_status:
-            lines.append(f"  {icon} {s}: {by_status[s]}")
+        if s in bs: lines.append(f"  {icon} {s}: {bs[s]}")
     return "\n".join(lines)
 
 def main():
     if len(sys.argv) < 2:
-        print("Usage: python render.py <dev-flow.json> [--md-only] [--summary]")
+        print("Usage: python render.py <project_dir> [--md-only] [--summary]")
         sys.exit(1)
-    state_file = sys.argv[1]
+    arg = sys.argv[1]
     md_only = "--md-only" in sys.argv
     summary_only = "--summary" in sys.argv
-    with open(state_file, "r", encoding="utf-8") as f:
-        state = json.load(f)
-    outdir = os.path.dirname(os.path.abspath(state_file))
-    md = state_to_markdown(state)
-    md_path = os.path.join(outdir, "dev-flow.md")
+    
+    if os.path.isdir(arg):
+        proj_dir = arg
+    elif os.path.isfile(arg):
+        proj_dir = os.path.dirname(os.path.abspath(arg))
+    else:
+        print(f"❌ Invalid path: {arg}"); sys.exit(1)
+    
+    md_path = os.path.join(proj_dir, "dev-flow.md")
+    json_path = os.path.join(proj_dir, "dev-flow.json")
+    
+    # PRIMARY: parse .md
+    if not os.path.exists(md_path):
+        print(f"❌ dev-flow.md not found in {proj_dir}"); sys.exit(1)
+    
+    state = parse_md(md_path)
+    
+    # Merge .json metadata
+    if os.path.exists(json_path):
+        with open(json_path, "r", encoding="utf-8") as f:
+            meta = json.load(f)
+        state["plan"] = meta.get("plan", [])
+        state["current_component"] = meta.get("current_component")
+        state["created_at"] = meta.get("created_at", "")
+        state["phase"] = meta.get("phase", state["phase"])
+        descs = meta.get("descriptions", {})
+        def merge(comps):
+            for c in comps:
+                if c["id"] in descs: c["description"] = descs[c["id"]]
+                merge(c.get("children",[]))
+        merge(state["components"])
+    
+    # Always sync .md (ensure it reflects current state)
+    md_text = state_to_md(state)
     with open(md_path, "w", encoding="utf-8") as f:
-        f.write(md)
+        f.write(md_text)
+    
     if md_only:
-        print(md)
-        return
+        print(md_text); return
     if summary_only:
-        print(state_to_summary(state))
-        return
-    html_path = os.path.join(outdir, "dev-flow.html")
-    phase = state.get("phase", "brainstorm")
+        print(state_summary(state)); return
+    
+    # Generate HTML
+    html_path = os.path.join(proj_dir, "dev-flow.html")
+    summary = state_summary(state)
+    phase = state.get("phase", "understanding")
     project_name = state.get("project_name", "Project")
-    updated = state.get("updated_at", datetime.now().isoformat())
-    summary = state_to_summary(state)
-    md_json = json.dumps(md, ensure_ascii=False)
+    md_json = json.dumps(md_text, ensure_ascii=False)
+    
     html = TEMPLATE.replace("{{PROJECT_NAME}}", project_name)\
         .replace("{{SUMMARY}}", summary)\
         .replace("{{PHASE}}", phase)\
-        .replace("{{UPDATED_AT}}", updated)\
+        .replace("{{UPDATED_AT}}", state.get("updated_at",""))\
         .replace("{{MD_JSON}}", md_json)
+    
     with open(html_path, "w", encoding="utf-8") as f:
         f.write(html)
-    print(f"✅ {md_path}")
-    print(f"✅ {html_path}")
-    print(state_to_summary(state))
+    print(f"✅ {md_path}  (主数据源)")
+    print(f"✅ {html_path}  (思维导图)")
+    print(state_summary(state))
 
 TEMPLATE = r'''
 <!DOCTYPE html>

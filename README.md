@@ -69,17 +69,22 @@ Codex 会：
 
 ---
 
-## 数据流
+## 数据流（双格式存储）
 
 ```
-dev-flow.json  ←── update.py (状态管理)
-      │
-      ▼  render.py
-      ├── dev-flow.md     ← 结构化 Markdown (git 版本控制)
-      └── dev-flow.html   ← markmap 交互式思维导图
-                                │
-                           serve.py → 🌐 浏览器打开
+dev-flow.md  ⭐ 主数据源（人类可读、可手改、git diff 友好）
+     │
+     ├── update.py  直接修改 .md 文件
+     │
+     ▼  render.py
+     ├── dev-flow.md    (同步更新)
+     ├── dev-flow.json  (辅助元数据: plan/时间戳/描述)
+     └── dev-flow.html  (markmap 思维导图)
+                              │
+                         serve.py → 🌐 浏览器
 ```
+
+> `.md` 是组件树的唯一真相源，`.json` 只存不适合放 Markdown 的字段。
 
 ---
 

@@ -379,15 +379,18 @@ python scripts/serve.py .
 
 ---
 
-## 关键文件
+## 关键文件（双格式存储）
 
-| 文件 | 用途 |
-|------|------|
-| `dev-flow.json` | 项目状态机（组件、状态、plan、phase） |
-| `dev-flow.md` | 结构化 Markdown 数据源（git 版本控制） |
-| `dev-flow.html` | 浏览器可缩放 markmap 思维导图 |
-| `docs/dev-flow/specs/` | 设计规格文档（可选） |
-| `docs/dev-flow/plans/` | 详细实现计划（可选） |
+| 文件 | 角色 | 用途 |
+|------|------|------|
+| `dev-flow.md` | ⭐ 主数据源 | 组件树 + 状态，人类可读、可手改、git diff 友好 |
+| `dev-flow.json` | 📎 辅助元数据 | plan、时间戳、描述、current_component（机器专用） |
+| `dev-flow.html` | 🌐 可视化 | 浏览器可缩放 markmap 思维导图 |
+| `docs/dev-flow/specs/` | 📝 可选 | 设计规格文档 |
+| `docs/dev-flow/plans/` | 📋 可选 | 详细实现计划 |
+
+> **数据流**: 人工/AI 编辑 `dev-flow.md` → `render.py` 读取生成 `dev-flow.html`  
+> `dev-flow.json` 仅存 plan/时间戳等不适合放 Markdown 的字段
 
 ## 脚本速查
 
