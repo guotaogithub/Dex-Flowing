@@ -54,7 +54,7 @@ def add_component(state, parent_id, comp):
     return False
 
 def set_phase(state, phase):
-    valid = {"brainstorm", "plan", "execute", "complete"}
+    valid = {"understanding", "designing", "planning", "executing", "verifying", "complete"}
     if phase in valid:
         state["phase"] = phase
         return True
@@ -66,7 +66,7 @@ def usage():
 Actions:
   status <node_id> <status>     - Set node status (pending|in_progress|done|blocked|question)
   add <parent_id> <comp_json>   - Add component under parent (use 'root' for top-level)
-  phase <phase>                  - Set project phase (brainstorm|plan|execute|complete)
+  phase <phase>                  - Set project phase (understanding|designing|planning|executing|verifying|complete)
   current <node_id>              - Set current working component
   plan <plan_json>               - Set implementation plan (JSON array)
 

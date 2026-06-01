@@ -36,7 +36,7 @@ def state_to_markdown(state):
     lines.append(f"# 📦 {project}")
     lines.append("")
     phase = state.get("phase", "brainstorm")
-    phase_emoji = {"brainstorm": "💡", "plan": "📋", "execute": "🚀", "complete": "🎉"}
+    phase_emoji = {"understanding": "🔍", "designing": "🏗️", "planning": "📋", "executing": "🚀", "verifying": "✅", "complete": "🎉"}
     lines.append(f"*状态: {phase_emoji.get(phase, '❓')} {phase}*")
     lines.append("")
     lines.extend(_node_to_md(state.get("components", [])))

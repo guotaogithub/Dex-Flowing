@@ -8,7 +8,7 @@ SCHEMA = {
     "project_name": "",
     "created_at": "",
     "updated_at": "",
-    "phase": "brainstorm",
+    "phase": "understanding",
     "components": [],
     "plan": [],
     "current_component": None

@@ -1,111 +1,347 @@
 ---
 name: dev-flow
 description: |
-  软件开发项目管理与可视化。当用户要启动一个软件项目、讨论项目架构、
-  规划开发流程、查看项目进度、或在写代码前需要先理清架构时使用。
+  可视化开发流程管理。当用户要启动软件项目、讨论架构、规划开发、
+  查看进度、或写代码前需理清架构时使用。融合 Superpowers 流程纪律 +
+  LangGraph 状态机 + markmap 可视化思维导图。
   触发词：dev-flow、开发流程、项目架构、开发计划、项目进度、模块划分、
   先规划再写代码、看看项目结构、做到哪了、项目状态。
 ---
 
 # Dev-Flow: 可视化开发流程管理
 
-## 概述
+融合三大方法论：
+- **markmap 思维导图** — 活文档，始终反映项目真实架构和进度
+- **Superpowers 流程纪律** — 严格的设计→计划→执行→验证闭环
+- **LangGraph 状态机** — 每个阶段有明确的进入/退出条件，不可跳步
 
-将软件项目建模为**结构化 Markdown + markmap 思维导图 + 状态机**，让开发进度和架构一目了然。
+---
 
-**数据流**: 用户需求 → `dev-flow.json`(状态) → `dev-flow.md`(结构化数据) → markmap 渲染(可缩放思维导图)
-
-核心价值：**思维导图 = 你与 Codex 之间的唯一"合同"**。不看代码就能掌控全局。
-
-## 工作流
+## 状态机总览
 
 ```
-你的需求
-  │
-  ▼
-Phase 1: brainstorm ──→ 理解需求，生成架构导图，用户确认
-  │
-  ▼
-Phase 2: plan ──→ 确认导图，制定实现计划
-  │
-  ▼
-Phase 3: execute ──→ 逐模块实现，每次先更新导图(🟡) → 写代码 → 更新导图(✅)
-  │
-  ▼
-Phase 4: complete ──→ 全部完成
+[INIT] ──→ [UNDERSTANDING] ──→ [DESIGN] ──→ [PLAN] ──→ [EXECUTE] ──→ [VERIFY] ──→ [COMPLETE]
+                │                  │            │            │
+                └── 一问一答       └── 用户确认  └── 用户确认  └── 每个任务：
+                                                                  1.更新导图🟡
+                                                                  2.TDD实现
+                                                                  3.验证
+                                                                  4.更新导图✅
 ```
 
-## Phase 1: Brainstorm（需求 → 架构导图）
+**核心原则：思维导图 = 你与 Codex 之间唯一的"合同"。**
 
-**触发条件**: 用户提出新项目需求，或要求分析现有项目架构。
+---
 
-**流程**:
-1. 理解用户需求，逐一澄清关键问题
-2. 如果是对现有项目做分析，先 `ls` + `find` 了解项目文件结构
-3. 使用 `python scripts/init.py "项目名"` 初始化状态文件
-4. 使用 `python scripts/update.py dev-flow.json add root '...'` 逐个添加模块
-5. 运行 `python scripts/render.py dev-flow.json` 生成 `dev-flow.md` + `dev-flow.html`
-6. 运行 `python scripts/serve.py .` 启动浏览器查看器，让用户确认
+## 全局硬规则
 
-**导图规范**:
-- 根节点 = 📦 项目名
-- 二级标题(##) = 模块/子系统
-- 三级及以下(###, ####) = 具体组件
-- 初始状态全部为 ⬜ (pending)
-- 如用户讨论中有疑问点，标记为 ⚠️ (question)
+### 1. 不可跳步
 
-**dev-flow.md 格式示例**:
-```markdown
-# 📦 在线笔记应用
+```
+🚫 禁止：听到需求就写代码
+✅ 必须：UNDERSTANDING → DESIGN → PLAN → EXECUTE
 
-*状态: 💡 brainstorm*
-
-## ⬜ 用户认证模块
-### ⬜ 注册
-### ⬜ 登录
-### ⬜ JWT认证
-
-## ⬜ 笔记模块
-### ⬜ CRUD接口
-### ⬜ Markdown编辑器
-
-## ⚠️ 标签分类模块
+🚫 禁止：PLAN 没确认就开始 EXECUTE
+✅ 必须：每个阶段通过用户 GATE 后才能进入下一阶段
 ```
 
-## Phase 2: Plan（架构 → 实现计划）
+### 2. 验证铁律
 
-**流程**:
-1. 用户确认架构导图后，制定实现计划
-2. 计划写入 `dev-flow.json` 的 `plan` 字段：
-   `python scripts/update.py dev-flow.json plan '[{"task":"...","component":"...","order":1}]'`
-3. 标注建议的实现顺序（考虑依赖关系）
-4. 更新 phase: `python scripts/update.py dev-flow.json phase plan`
-5. 重新渲染并刷新浏览器
+```
+NO COMPLETION CLAIMS WITHOUT FRESH VERIFICATION EVIDENCE
+```
 
-## Phase 3: Execute（按计划实现）
+说"完成了"之前，必须跑验证命令并看到通过输出。没跑命令 = 撒谎。
 
-**核心原则: 先改图，再写代码。**
+### 3. 先改图再写代码
 
-**每次修改的流程**:
-1. 选择下一个要实现的模块
-2. **先更新状态**: `python scripts/update.py dev-flow.json status <node_id> in_progress`
-3. 设置当前任务: `python scripts/update.py dev-flow.json current <node_id>`
-4. 重新渲染: `python scripts/render.py dev-flow.json`（自动更新 dev-flow.md + HTML）
-5. 刷新浏览器查看器或让用户刷新
-6. 实现代码
-7. **完成标记**: `python scripts/update.py dev-flow.json status <node_id> done`
-8. 重新渲染
+每次修改前，必须先更新思维导图（🟡），完成后标记 ✅。
 
-**如果发现架构需要调整**:
-1. 停止实现
-2. 更新 `dev-flow.json` 中的组件结构
-3. 重新渲染（自动更新 dev-flow.md）
-4. 与用户确认后再继续
+### 4. 一次只做一件事
 
-## Phase 4: Complete（全部完成）
+- 提问：一次一个问题
+- 实现：一次一个模块
+- 计划：每个 task 2-5 分钟可完成
 
-- `python scripts/update.py dev-flow.json phase complete`
-- 重新渲染，展示最终状态
+---
+
+## Phase 0: INIT（初始化状态文件）
+
+**触发**：用户首次提到要做项目。
+
+**操作**：
+```bash
+python scripts/init.py "项目名" [目录]
+```
+
+创建 `dev-flow.json`，包含空组件树，phase = "understanding"。
+
+---
+
+## Phase 1: UNDERSTANDING（理解需求）
+
+**进入条件**：状态文件已初始化。
+
+**目标**：理解用户在做什么、为什么做、怎么算成功。
+
+**流程**：
+
+### Step 1: 探索上下文
+- 如果是已有项目：`ls` + `find` 了解文件结构
+- 如果是新项目：确认技术栈偏好、运行环境
+
+### Step 2: 逐一提问
+- **一次一个问题**，不要刷屏
+- 优先选择题，其次开放式
+- 覆盖：目标用户、核心功能、约束条件、成功标准
+- 如果需求太大（多个独立子系统），立即指出并建议拆解
+
+### Step 3: 评估范围
+- 范围合理 → 进入 DESIGN
+- 范围过大 → 帮用户拆成子项目，逐个处理
+
+### Step 4: 进入下一阶段
+```bash
+python scripts/update.py dev-flow.json phase designing
+```
+
+### 硬规则
+- 在进入 DESIGN 之前，不要生成任何架构图
+- 不要猜测用户意图，不确定就问
+
+---
+
+## Phase 2: DESIGN（架构设计）
+
+**进入条件**：需求理解充分。
+
+**目标**：生成架构导图，获得用户确认。
+
+### Step 1: 生成架构导图
+分析需求，将系统拆为模块树，添加到状态文件：
+
+```bash
+python scripts/update.py dev-flow.json add root '{"id":"auth","name":"认证模块"}'
+python scripts/update.py dev-flow.json add auth '{"id":"auth-login","name":"登录"}'
+# ... 逐个添加
+```
+
+### Step 2: 标记疑问点
+不确定的模块标记为 question：
+```bash
+python scripts/update.py dev-flow.json status <id> question
+```
+
+### Step 3: 渲染并展示
+```bash
+python scripts/render.py dev-flow.json
+python scripts/serve.py .
+```
+在浏览器中向用户展示架构导图。
+
+### Step 4: 呈现设计方案（参考 Superpowers brainstorming）
+
+向用户呈现：
+1. **架构总览**：模块划分和职责
+2. **数据流**：模块间如何通信
+3. **技术选型**：关键技术和理由
+4. **风险点**：标记为 ⚠️ 的节点讨论
+
+**逐段确认**：每呈现一段，询问"这部分对吗？"
+
+### Step 5: 设计审核 Gate
+
+```
+用户确认架构？
+  ├─ 需要修改 → 回到 Step 1
+  └─ 确认通过 → 写设计文档
+```
+
+设计确认后：
+- 确保 `dev-flow.md` 已生成（渲染时自动生成）
+- 如果用户要求，将设计要点写入 `docs/dev-flow/specs/YYYY-MM-DD-设计.md`
+- **自检**：有没有 TBD？有没有模糊需求？有没有范围过大？
+
+### Step 6: 进入下一阶段
+```bash
+python scripts/update.py dev-flow.json phase planning
+```
+
+### 硬规则
+- **HARD GATE**：没经过 DESIGN 确认，绝不写代码
+- 每个模块必须职责单一、边界清晰
+- 设计文档是 prose，思维导图是 visual——两者互补
+
+---
+
+## Phase 3: PLAN（实现计划）
+
+**进入条件**：架构已确认。
+
+**目标**：将设计转为 bite-size 实现计划。
+
+### Plan 粒度标准（Superpowers 风格）
+
+**每个 task 是一个动作（2-5 分钟）**：
+- "写失败测试" → 一个 task
+- "运行测试确认失败" → 一个 task
+- "写最小实现" → 一个 task
+- "运行测试确认通过" → 一个 task
+- "提交" → 一个 task
+
+### Plan 内容要求
+
+每个 task 必须包含：
+- **精确文件路径**（创建/修改哪些文件）
+- **完整代码**（如果 task 改代码，给出具体代码）
+- **精确命令**（运行什么，期望什么输出）
+- **测试代码**（TDD：先写测试，再写实现）
+
+### 绝对禁止的 Plan 写法
+
+```
+❌ "TBD"、"TODO"、"稍后实现"
+❌ "添加适当的错误处理"（不说怎么处理）
+❌ "写测试"（不给测试代码）
+❌ "类似 Task N"（必须重复完整内容）
+❌ 引用未在 plan 中定义的类型/函数
+```
+
+### Plan 保存
+
+```bash
+python scripts/update.py dev-flow.json plan '[{"task":"写注册接口测试","component":"auth-register","order":1,"files":["tests/test_auth.py"],"commands":["pytest tests/test_auth.py::test_register -v"]}]'
+```
+
+如用户需要详细 plan 文档，另存为 `docs/dev-flow/plans/YYYY-MM-DD-plan.md`。
+
+### Plan 自检
+
+写完 plan 后检查：
+1. **覆盖度**：spec 的每个需求都有对应 task 吗？
+2. **占位符扫描**：有没有任何 "TBD"、"TODO"、"添加错误处理" 等模糊描述？
+3. **类型一致性**：后文引用的函数签名和前文定义的一致吗？
+4. **范围**：有没有 task 实际需要多个会话才能完成？
+
+### Plan 审核 Gate
+
+```
+用户确认 plan？
+  ├─ 需要修改 → 回到修改
+  └─ 确认通过 → 进入 EXECUTE
+```
+
+### 进入下一阶段
+```bash
+python scripts/update.py dev-flow.json phase executing
+```
+
+---
+
+## Phase 4: EXECUTE（执行实现）
+
+**进入条件**：Plan 已确认。
+
+**目标**：逐 task 实现，每次先改图再写代码。
+
+### 执行循环（每个 task）
+
+```
+1. 选择 task（按 plan 顺序）
+2. 🟡 更新导图：对应节点 → in_progress
+3. 渲染导图（让用户看到进度）
+4. TDD 实现：
+   a. 写失败测试
+   b. 运行确认失败
+   c. 写最小实现
+   d. 运行确认通过
+   e. 提交
+5. ✅ 更新导图：对应节点 → done
+6. 渲染导图
+7. 下一个 task
+```
+
+### 命令序列
+
+```bash
+# 开始一个 task
+python scripts/update.py dev-flow.json status <component_id> in_progress
+python scripts/update.py dev-flow.json current <component_id>
+python scripts/render.py dev-flow.json
+
+# ... 写代码、测试 ...
+
+# 完成 task
+python scripts/update.py dev-flow.json status <component_id> done
+python scripts/render.py dev-flow.json
+```
+
+### 遇到阻塞
+
+```
+阻塞？
+  ├─ 代码问题 → 自己解决（不改 plan）
+  ├─ Plan 有误 → 停止，更新 plan，与用户确认
+  ├─ 架构需要调整 → 停止，更新导图，与用户确认
+  └─ 需要信息 → 问用户
+```
+
+**不要强行绕过阻塞。停下来问。**
+
+### 持续执行
+
+- 不需要在每个 task 之间向用户汇报进度
+- 用户通过导图查看进度，不需要文字播报
+- 只有遇到阻塞或全部完成才停下
+
+---
+
+## Phase 5: VERIFY（验证）
+
+**进入条件**：所有 task 完成，所有节点 ✅。
+
+**验证清单**：
+
+```bash
+# 1. 全量测试
+pytest -v  # 或其他测试命令
+# 期望：全部通过
+
+# 2. 检查 dev-flow.md 与代码一致
+# 每个 ✅ 节点对应的代码模块都存在吗？
+
+# 3. 向用户展示最终导图
+python scripts/render.py dev-flow.json
+```
+
+### 验证 Gate
+
+```
+验证通过？
+  ├─ 不通过 → 回到 EXECUTE（修复问题节点）
+  └─ 通过 → 进入 COMPLETE
+```
+
+### 进入下一阶段
+```bash
+python scripts/update.py dev-flow.json phase complete
+```
+
+---
+
+## Phase 6: COMPLETE（完成）
+
+```bash
+python scripts/render.py dev-flow.json
+python scripts/serve.py .
+```
+
+展示最终架构导图，总结：
+- 完成了哪些模块
+- 还有哪些 ⚠️ 待讨论
+- 下一步建议
+
+---
 
 ## 状态标记
 
@@ -113,36 +349,58 @@ Phase 4: complete ──→ 全部完成
 |------|------|------|
 | ⬜ | pending | 尚未开始 |
 | 🟡 | in_progress | 正在实现中 |
-| ✅ | done | 已完成 |
+| ✅ | done | 已完成并验证 |
 | 🚫 | blocked | 遇到阻塞 |
 | ⚠️ | question | 待讨论/存疑 |
 
+---
+
+## 子 Agent 调度（Superpowers 风格，可选）
+
+如果平台支持 subagent：
+
+### 实现阶段用子 Agent
+
+每个 task 派发一个 **全新 subagent**：
+- 只给 task 的完整内容 + 必要上下文
+- subagent 不继承主会话历史
+- subagent 执行 TDD → 提交 → 自检 → 返回
+
+### 双阶段审查（每个 task）
+
+1. **Spec 审查**：实现的代码是否符合 spec？
+2. **代码质量审查**：代码是否写得好？
+
+### 模型选择
+
+- 机械实现 task（1-2 文件，规格清晰）→ 便宜模型
+- 多文件集成 task → 标准模型
+- 架构/设计 task → 最强模型
+
+---
+
 ## 关键文件
 
-| 文件 | 格式 | 用途 |
-|------|------|------|
-| `dev-flow.json` | JSON | 机器可读的项目状态（组件、状态、计划） |
-| `dev-flow.md` | Markdown | 结构化数据源（可 git 版本控制） |
-| `dev-flow.html` | HTML | 浏览器可缩放思维导图（markmap 渲染） |
+| 文件 | 用途 |
+|------|------|
+| `dev-flow.json` | 项目状态机（组件、状态、plan、phase） |
+| `dev-flow.md` | 结构化 Markdown 数据源（git 版本控制） |
+| `dev-flow.html` | 浏览器可缩放 markmap 思维导图 |
+| `docs/dev-flow/specs/` | 设计规格文档（可选） |
+| `docs/dev-flow/plans/` | 详细实现计划（可选） |
 
-## 用到的脚本
+## 脚本速查
 
-- `scripts/init.py "项目名" [目录]` - 初始化新项目状态文件
-- `scripts/update.py dev-flow.json <action> ...` - 更新节点状态/添加组件/设置阶段
-- `scripts/render.py dev-flow.json` - 从状态文件生成 dev-flow.md + dev-flow.html
-- `scripts/serve.py <目录>` - 启动 Web 服务器 + 浏览器打开思维导图
+```bash
+python scripts/init.py "项目名"               # 初始化
+python scripts/update.py dev-flow.json <action> ...  # 修改状态
+python scripts/render.py dev-flow.json        # 生成 MD + HTML
+python scripts/serve.py .                     # 浏览器查看
+```
 
-## markmap 查看器操作
+## markmap 操作
 
-- 🖱 **滚轮**: 缩放
-- 🖱 **拖拽**: 平移
-- 🖱 **点击节点**: 折叠/展开子节点
-- ⌨ **+/-**: 缩放
-- ⌨ **0**: 重置视图
-
-## 规则
-
-- **先改图，再写代码** - 永远不要跳过
-- **每次只做一个模块** - 完成 → 标记 → 下一个
-- **dev-flow.md 是数据源** - JSON 驱动 Markdown，Markdown 驱动视图
-- **发现架构问题立即更新** - 导图必须始终反映真实状态
+- 🖱 滚轮缩放 · 拖拽平移 · 点击折叠
+- 🌓 亮色/暗色切换
+- ⌨ Ctrl+/- 缩放 · Ctrl+0 重置
+- 📊 右上角统计面板
