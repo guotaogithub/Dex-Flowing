@@ -1,5 +1,5 @@
 interface:
   brand_color: '#7fc8ff'
-  default_prompt: 使用 $dev-flow 来管理这个项目的开发流程和架构
-  display_name: Dev-Flow
+  default_prompt: 使用 $dex-flowing 来管理这个项目的开发流程和架构
+  display_name: Dex-Flowing
   short_description: 可视化项目架构与开发进度管理，先改思维导图再写代码

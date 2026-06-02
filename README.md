@@ -1,4 +1,4 @@
-# 🧭 Dev-Flow
+# 🧭 Dex-Flowing
 
 > **可视化项目架构，先改图再写代码。**  
 > 一个 Codex Skill，将软件项目管理建模为 markmap 思维导图 + 状态机。
@@ -9,7 +9,7 @@
 
 ## 这是什么？
 
-**Dev-Flow** 让你在 Codex 中用思维导图管理整个软件开发流程：
+**Dex-Flowing** 让你在 Codex 中用思维导图管理整个软件开发流程：
 
 ```
 你的需求
@@ -33,12 +33,12 @@
 
 ## 为什么需要它？
 
-| 痛点 | Dev-Flow 如何解决 |
+| 痛点 | Dex-Flowing 如何解决 |
 |------|------------------|
 | AI 写了一堆代码，不知道做到哪了 | 思维导图实时显示每个模块状态 🟡🟢 |
 | 架构在脑子里，改着改着就跑偏了 | 架构图始终可见，偏离立即发现 |
 | 看代码才能理解项目结构 | Markdown 数据源 + 可视化导图，零代码理解 |
-| 多人/多会话协作混乱 | `dev-flow.md` 可 git 版本控制 |
+| 多人/多会话协作混乱 | `dex-flowing.md` 可 git 版本控制 |
 | 不知道还有多少没做完 | 📊 统计面板：3/12 完成 (25%) |
 
 ---
@@ -47,10 +47,10 @@
 
 ### 安装
 
-将 `dev-flow/` 放入 Codex skills 目录：
+将 `dex-flowing/` 放入 Codex skills 目录：
 
 ```bash
-cp -r dev-flow ~/.codex/skills/dev-flow
+cp -r dex-flowing ~/.codex/skills/dex-flowing
 ```
 
 ### 使用
@@ -58,7 +58,7 @@ cp -r dev-flow ~/.codex/skills/dev-flow
 在 Codex 中直接说：
 
 ```
-用 dev-flow 管理一个新项目，我要做一个 XXX
+用 dex-flowing 管理一个新项目，我要做一个 XXX
 ```
 
 Codex 会：
@@ -72,14 +72,14 @@ Codex 会：
 ## 数据流（双格式存储）
 
 ```
-dev-flow.md  ⭐ 主数据源（人类可读、可手改、git diff 友好）
+dex-flowing.md  ⭐ 主数据源（人类可读、可手改、git diff 友好）
      │
      ├── update.py  直接修改 .md 文件
      │
      ▼  render.py
-     ├── dev-flow.md    (同步更新)
-     ├── dev-flow.json  (辅助元数据: plan/时间戳/描述)
-     └── dev-flow.html  (markmap 思维导图)
+     ├── dex-flowing.md    (同步更新)
+     ├── dex-flowing.json  (辅助元数据: plan/时间戳/描述)
+     └── dex-flowing.html  (markmap 思维导图)
                               │
                          serve.py → 🌐 浏览器
 ```
@@ -91,7 +91,7 @@ dev-flow.md  ⭐ 主数据源（人类可读、可手改、git diff 友好）
 ## 文件结构
 
 ```
-dev-flow/
+dex-flowing/
 ├── SKILL.md                # Codex Skill 主指令
 ├── README.md               # 本文件
 ├── LICENSE                 # MIT
@@ -121,11 +121,11 @@ dev-flow/
 
 ---
 
-## 项目状态文件格式 (`dev-flow.json`)
+## 项目状态文件格式 (`dex-flowing.json`)
 
 ```json
 {
-  "$schema": "dev-flow/v1",
+  "$schema": "dex-flowing/v1",
   "project_name": "在线笔记应用",
   "phase": "execute",
   "components": [
